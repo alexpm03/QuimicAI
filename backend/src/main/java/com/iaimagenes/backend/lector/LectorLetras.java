@@ -45,7 +45,6 @@ public class LectorLetras implements AutoCloseable {
     static final double DISTANCIA_SUBINDICE = 0.8;
 
     private final Model model;
-    private final Predictor<NDList, NDList> predictor;
     private final List<String> clases;
 
     public LectorLetras(Path carpeta) throws Exception {
@@ -53,7 +52,6 @@ public class LectorLetras implements AutoCloseable {
         model = Model.newInstance(NOMBRE);
         model.setBlock(red(clases.size()));
         model.load(carpeta, NOMBRE);
-        predictor = model.newPredictor(new NoopTranslator());
     }
 
     /** 24 -> 12 -> 6 píxeles, y una capa final con una salida por clase. */
@@ -89,7 +87,9 @@ public class LectorLetras implements AutoCloseable {
             }
         }
         List<Lectura> lecturas = new ArrayList<>();
-        try (NDManager manager = NDManager.newBaseManager()) {
+        // Un Predictor por lectura: no se puede compartir entre peticiones que llegan a la vez
+        try (NDManager manager = NDManager.newBaseManager();
+                Predictor<NDList, NDList> predictor = model.newPredictor(new NoopTranslator())) {
             NDArray entrada = manager.create(lote, new Shape(glifos.size(), 3, Glifos.LADO, Glifos.LADO));
             NDArray probabilidades = predictor.predict(new NDList(entrada)).singletonOrThrow().softmax(1);
             float[] valores = probabilidades.toFloatArray();
@@ -196,7 +196,6 @@ public class LectorLetras implements AutoCloseable {
 
     @Override
     public void close() {
-        predictor.close();
         model.close();
     }
 }

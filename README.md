@@ -3,6 +3,23 @@
 Portal web para estudiantes de química: subes el dibujo 2D de una molécula (como los de Wikipedia o PubChem)
 y una red neuronal te dice qué compuesto es, con su fórmula molecular y su nombre IUPAC.
 
+[![Pruebas](https://github.com/alexpm03/QuimicAI/actions/workflows/ci.yml/badge.svg)](https://github.com/alexpm03/QuimicAI/actions/workflows/ci.yml)
+
+![El portal identifica la cafeína y explica qué letras ha leído](docs/portal.png)
+
+**83 % de acierto con imágenes reales** (73 de 88), partiendo de un 61 % con la red sola. La mejora no vino de una
+red más grande, sino de clasificar los fallos y añadir un módulo que lee las letras del dibujo.
+[Resultados y lo aprendido](#resultados-y-lo-aprendido-por-el-camino).
+
+**Tecnologías:** Java 21, Spring Boot 4, DJL (PyTorch), CDK, Angular 22, Docker y GitHub Actions.
+
+**Pruébalo en tu equipo** (solo hace falta Docker; el modelo entrenado se descarga al construir la imagen):
+
+```bash
+docker build -t quimicai https://github.com/alexpm03/QuimicAI.git
+docker run -p 8080:8080 quimicai      # http://localhost:8080
+```
+
 Proyecto personal de aprendizaje. Todo el aprendizaje automático está hecho en **Java** con
 [DJL](https://djl.ai) (Deep Java Library) sobre PyTorch; el portal, en **Angular**.
 
@@ -13,6 +30,8 @@ Proyecto personal de aprendizaje. Todo el aprendizaje automático está hecho en
 - **Lector de letras**: un módulo aparte que localiza y lee las letras del dibujo (O, N, H, C y subíndices),
   cuenta los oxígenos y nitrógenos y corrige a la red cuando propone una molécula que no los tiene.
 - **Laboratorio**: una página del portal para ver la red por dentro, capa a capa.
+
+![Laboratorio: las capas de la red con su tamaño y sus pesos](docs/laboratorio.png)
 
 ## Cómo funciona
 
@@ -82,6 +101,7 @@ backend/     Spring Boot 4 + Java 21 + DJL 0.33 (PyTorch, CPU) + CDK 2.10
   analisis/        AnalizadorFallos, Historial
   prediccion/      ClasificadorService, LectorService, CatalogoCompuestos, PrediccionController
   laboratorio/     InspectorRed, LaboratorioController
+  portal/          PortalController (sirve el portal en la versión con Docker)
 frontend/    Angular 22: páginas "Identificar" y "Laboratorio"
 datos/       compuestos.csv (lista editable, con nombres IUPAC en español)
 historial/   examenes.csv: un examen por fila, con aciertos por procedencia y por tipo de fallo
@@ -99,8 +119,8 @@ No hace falta instalar Maven: el backend trae su propio `mvnw`.
 ## Probarlo sin entrenar
 
 En [Releases](https://github.com/alexpm03/QuimicAI/releases) está `modelos.zip` con la ResNet18 entrenada y el
-lector de letras. Descomprímelo en la raíz del proyecto (quedan las carpetas `modelo/` y `modelo_lector/`),
-descarga los datos de los compuestos (paso 1 de abajo) y arranca el backend y el portal (pasos 6 y siguientes).
+lector de letras. Descomprímelo en la raíz del proyecto (quedan las carpetas `modelo/` y `modelo_lector/`)
+y arranca el backend y el portal (pasos 6 y siguientes).
 
 ## Puesta en marcha (Windows, cmd, desde `backend\`)
 
@@ -145,6 +165,17 @@ ng serve
 Abre http://localhost:4200. El modelo que se usa es siempre el de `modelo/`; `Entrenar continuar` sigue
 entrenando el guardado en lugar de empezar de cero, y `Entrenar salida=../repes/propia_1` guarda en otra
 carpeta para repetir un entrenamiento sin pisar el del portal.
+
+## Pruebas
+
+```bash
+cd backend && mvn test               # en Windows: mvnw.cmd test
+cd frontend && npm test -- --watch=false
+```
+
+Las del backend cubren la API, la lectura segura de imágenes y la corrección con letras. Si están las carpetas
+`modelo/` y `modelo_lector/`, también arrancan la aplicación entera y le pasan los dibujos de ejemplo, incluidas
+varias peticiones a la vez. Comprueban que todo encaja; el acierto de la red lo mide `EvaluarPruebas`.
 
 ## Resultados y lo aprendido por el camino
 

@@ -143,6 +143,48 @@
   }
 }
 
+// ---------- Ejemplos ----------
+.ejemplos {
+  margin-top: 20px;
+}
+
+.ejemplos__titulo {
+  color: var(--grafito-suave);
+}
+
+.ejemplos__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ejemplo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 6px;
+  color: var(--grafito);
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid var(--reticula-oscura);
+  border-radius: 8px;
+  cursor: pointer;
+
+  img {
+    object-fit: contain;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--cobalto);
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+}
+
 // ---------- Consola ----------
 .consola {
   margin-top: 20px;

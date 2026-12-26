@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import ai.djl.ndarray.NDList;
+import ai.djl.ndarray.NDManager;
 import ai.djl.ndarray.types.Shape;
 import ai.djl.nn.Activation;
 import ai.djl.nn.Block;
@@ -14,6 +15,8 @@ import ai.djl.nn.core.Linear;
 import ai.djl.nn.norm.BatchNorm;
 import ai.djl.nn.norm.Dropout;
 import ai.djl.nn.pooling.Pool;
+import ai.djl.pytorch.engine.PtNDManager;
+import ai.djl.pytorch.engine.PtSymbolBlock;
 import ai.djl.repository.zoo.Criteria;
 import ai.djl.repository.zoo.ZooModel;
 
@@ -65,8 +68,21 @@ public final class Arquitecturas {
         synchronized (BASES_EN_USO) {
             BASES_EN_USO.add(zoo);
         }
-        Block base = zoo.getBlock();
+        return conCapaFinal(zoo.getBlock(), numClases);
+    }
 
+    /**
+     * La red vacía para cargarle los pesos de un modelo ya entrenado (con Model.load). La base de ResNet
+     * se guarda entera dentro del archivo .params, así que aquí basta un hueco donde ponerla: el servidor
+     * arranca sin descargar nada. Para entrenar hay que usar crear(), que sí trae la base de ImageNet.
+     */
+    public static Block paraCargar(ConfigModelo config, int numClases, NDManager manager) {
+        return config.preentrenada()
+                ? conCapaFinal(new PtSymbolBlock((PtNDManager) manager), numClases)
+                : propia(numClases);
+    }
+
+    private static SequentialBlock conCapaFinal(Block base, int numClases) {
         return new SequentialBlock()
                 .add(base)
                 .add(Blocks.batchFlattenBlock())

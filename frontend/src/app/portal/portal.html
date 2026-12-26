@@ -45,7 +45,24 @@
     />
   </section>
 
-  <section class="consola" aria-labelledby="titulo-consola">
+  <div class="ejemplos" role="group" aria-labelledby="titulo-ejemplos">
+    <p id="titulo-ejemplos" class="ejemplos__titulo">¿No tienes ninguna a mano? Prueba con un ejemplo:</p>
+    <div class="ejemplos__lista">
+      @for (e of ejemplos; track e.archivo) {
+        <button
+          type="button"
+          class="ejemplo"
+          [disabled]="estado() === 'analizando'"
+          (click)="alElegirEjemplo(e.archivo)"
+        >
+          <img [src]="'ejemplos/' + e.archivo" alt="" width="44" height="44" />
+          {{ e.nombre }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <section #consola class="consola" aria-labelledby="titulo-consola">
     <header class="consola__barra">
       <h2 id="titulo-consola">Consola</h2>
       <span class="consola__estado" [attr.data-estado]="estado()">{{ textoEstado() }}</span>
@@ -97,7 +114,7 @@
           <span class="reconoce__formula">@for (parte of partes(c.formula); track $index) {<span>{{ parte.elemento }}@if (parte.indice) {<sub>{{ parte.indice }}</sub>}</span>}</span>
         </li>
       } @empty {
-        <li>Arranca el backend para ver la lista.</li>
+        <li>No se ha podido cargar la lista del servidor.</li>
       }
     </ul>
   </footer>

@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/target
+**/dist
+**/.angular
+modelo*
+dataset*
+repes
+pruebas

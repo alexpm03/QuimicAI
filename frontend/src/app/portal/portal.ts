@@ -1,4 +1,15 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  isDevMode,
+  OnDestroy,
+  signal,
+  viewChild,
+  afterNextRender,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { Compuesto, Prediccion, PrediccionService } from '../prediccion.service';
@@ -18,6 +29,15 @@ const CONFIANZA_MINIMA = 0.7;
 // Del ranking completo solo enseñamos los más probables
 const OPCIONES_VISIBLES = 3;
 
+// Dibujos de public/ejemplos (los crea GenerarEjemplos en el backend). La histamina no está en la lista a propósito.
+const EJEMPLOS = [
+  { archivo: 'cafeina.png', nombre: 'Cafeína' },
+  { archivo: 'aspirina.png', nombre: 'Aspirina' },
+  { archivo: 'paracetamol.png', nombre: 'Paracetamol' },
+  { archivo: 'dopamina.png', nombre: 'Dopamina' },
+  { archivo: 'histamina.png', nombre: 'Desconocida' },
+];
+
 const TEXTO_ESTADO: Record<Estado, string> = {
   espera: 'en espera',
   analizando: 'analizando',
@@ -33,17 +53,21 @@ const TEXTO_ESTADO: Record<Estado, string> = {
 export class Portal implements OnDestroy {
   private readonly prediccion = inject(PrediccionService);
 
+  private readonly injector = inject(Injector);
+  private readonly consola = viewChild.required<ElementRef<HTMLElement>>('consola');
+
+  protected readonly ejemplos = EJEMPLOS;
   protected readonly compuestos = signal<Compuesto[]>([]);
   protected readonly estado = signal<Estado>('espera');
   protected readonly arrastrando = signal(false);
   protected readonly vistaPrevia = signal<string | null>(null);
   protected readonly nombreArchivo = signal('');
   protected readonly resultado = signal<Prediccion | null>(null);
-  protected readonly lineas = signal<Linea[]>([
-    { tipo: 'info', texto: 'Esperando una imagen.' },
-  ]);
+  protected readonly lineas = signal<Linea[]>([{ tipo: 'info', texto: 'Esperando una imagen.' }]);
   protected readonly textoEstado = computed(() => TEXTO_ESTADO[this.estado()]);
-  protected readonly masProbables = computed(() => this.resultado()?.ranking.slice(0, OPCIONES_VISIBLES) ?? []);
+  protected readonly masProbables = computed(
+    () => this.resultado()?.ranking.slice(0, OPCIONES_VISIBLES) ?? [],
+  );
 
   constructor() {
     // Si el backend está apagado, la lista se queda vacía y el portal sigue funcionando
@@ -85,6 +109,13 @@ export class Portal implements OnDestroy {
     selector.value = '';
   }
 
+  protected alElegirEjemplo(archivo: string): void {
+    this.prediccion.ejemplo(archivo).subscribe({
+      next: (imagen) => this.analizar(imagen),
+      error: () => this.fallo('No se ha podido cargar el ejemplo. Prueba con una imagen tuya.'),
+    });
+  }
+
   protected partes(formula: string): ParteFormula[] {
     return partesFormula(formula);
   }
@@ -104,12 +135,18 @@ export class Portal implements OnDestroy {
 
   private analizar(archivo: File): void {
     if (!TIPOS_ACEPTADOS.includes(archivo.type)) {
-      this.fallo(`«${archivo.name}» no es una imagen PNG, JPG, GIF o BMP. Prueba con otro archivo.`);
+      this.fallo(
+        `«${archivo.name}» no es una imagen PNG, JPG, GIF o BMP. Prueba con otro archivo.`,
+      );
       return;
     }
     if (archivo.size > TAMANO_MAXIMO) {
-      const megas = (archivo.size / 1024 / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 });
-      this.fallo(`«${archivo.name}» ocupa ${megas} MB y el máximo son 10 MB. Guárdala más pequeña y vuelve a subirla.`);
+      const megas = (archivo.size / 1024 / 1024).toLocaleString('es-ES', {
+        maximumFractionDigits: 1,
+      });
+      this.fallo(
+        `«${archivo.name}» ocupa ${megas} MB y el máximo son 10 MB. Guárdala más pequeña y vuelve a subirla.`,
+      );
       return;
     }
 
@@ -135,19 +172,36 @@ export class Portal implements OnDestroy {
     const confianza = formatearPorcentaje(respuesta.confianza);
     const conclusion: Linea[] = respuesta.letras?.desconocida
       ? [
-          { tipo: 'aviso', texto: 'Ninguna de las moléculas que conozco tiene esas letras: seguramente no está en mi lista.' },
+          {
+            tipo: 'aviso',
+            texto:
+              'Ninguna de las moléculas que conozco tiene esas letras: seguramente no está en mi lista.',
+          },
           { tipo: 'aviso', texto: `De las que conozco, la más parecida es ${nombre}.` },
         ]
       : respuesta.confianza >= CONFIANZA_MINIMA
         ? [{ tipo: 'ok', texto: `Es ${nombre} con un ${confianza} de confianza.` }]
         : [
-            { tipo: 'aviso', texto: `Resultado dudoso: se parece más a ${nombre}, pero solo con un ${confianza}.` },
-            { tipo: 'aviso', texto: 'Prueba con un dibujo más limpio, sin sombras ni texto alrededor.' },
+            {
+              tipo: 'aviso',
+              texto: `Resultado dudoso: se parece más a ${nombre}, pero solo con un ${confianza}.`,
+            },
+            {
+              tipo: 'aviso',
+              texto: 'Prueba con un dibujo más limpio, sin sombras ni texto alrededor.',
+            },
           ];
 
     this.lineas.update((lineas) => [...lineas, ...this.explicarLetras(respuesta), ...conclusion]);
     this.resultado.set(respuesta);
     this.estado.set('listo');
+    // En pantallas bajas el resultado queda fuera de la vista: se baja hasta él cuando ya está pintado
+    afterNextRender(
+      () => this.consola().nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      {
+        injector: this.injector,
+      },
+    );
   }
 
   /** Qué letras ha leído el lector y, si ha corregido a la red, qué decía ella sola. */
@@ -161,7 +215,12 @@ export class Portal implements OnDestroy {
       letras.nitrogenos ? `${letras.nitrogenos} N` : '',
     ].filter(Boolean);
     const lineas: Linea[] = [
-      { tipo: 'info', texto: leidas.length ? `Letras leídas: ${leidas.join(' y ')}.` : 'No he leído ninguna O ni N.' },
+      {
+        tipo: 'info',
+        texto: leidas.length
+          ? `Letras leídas: ${leidas.join(' y ')}.`
+          : 'No he leído ninguna O ni N.',
+      },
     ];
     if (letras.redDecia) {
       lineas.push({
@@ -180,7 +239,9 @@ export class Portal implements OnDestroy {
 
   private explicarError(error: HttpErrorResponse): string {
     if (error.status === 0 || error.status >= 502) {
-      return 'No hay conexión con el servidor. Arranca el backend con mvnw.cmd spring-boot:run y vuelve a subir la imagen.';
+      return isDevMode()
+        ? 'No hay conexión con el servidor. Arranca el backend con mvnw.cmd spring-boot:run y vuelve a subir la imagen.'
+        : 'No hay conexión con el servidor. Puede que esté arrancando: espera un minuto y vuelve a subir la imagen.';
     }
     if (error.status === 413) {
       return 'La imagen es demasiado grande para el servidor. El máximo son 10 MB.';
@@ -190,7 +251,7 @@ export class Portal implements OnDestroy {
       const motivo = error.error?.error ?? 'El servidor no ha podido leer la imagen.';
       return `${motivo} Prueba con otro archivo.`;
     }
-    return `El servidor no ha podido analizar la imagen (error ${error.status}). Revisa la terminal del backend para ver el motivo.`;
+    return `El servidor no ha podido analizar la imagen (error ${error.status}). Prueba con otra o vuelve a intentarlo más tarde.`;
   }
 
   private liberarVistaPrevia(): void {

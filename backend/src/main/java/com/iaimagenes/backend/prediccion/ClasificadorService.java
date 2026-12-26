@@ -42,7 +42,7 @@ public class ClasificadorService implements AutoCloseable {
         config = ConfigModelo.leer(rutaModelo);
 
         model = Model.newInstance("quimica-cnn");
-        model.setBlock(Arquitecturas.crear(config, synset.size()));
+        model.setBlock(Arquitecturas.paraCargar(config, synset.size(), model.getNDManager()));
         model.load(rutaModelo, "quimica-cnn");
 
         translator = new TraductorQuimica(Preprocesado.crear(config), synset);

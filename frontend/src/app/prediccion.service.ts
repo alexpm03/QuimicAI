@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 /** Lo que devuelve POST /api/predict (mismo formato que PrediccionController.Respuesta en Java). */
 export interface Prediccion {
@@ -15,7 +15,12 @@ export interface Prediccion {
    * O y N leídas en la imagen por el lector de letras; null si el backend no tiene lector.
    * desconocida: ninguna molécula de la lista tiene esas letras (seguramente no es ninguna que conozca).
    */
-  letras: { oxigenos: number; nitrogenos: number; redDecia: string | null; desconocida: boolean } | null;
+  letras: {
+    oxigenos: number;
+    nitrogenos: number;
+    redDecia: string | null;
+    desconocida: boolean;
+  } | null;
 }
 
 /** Cada compuesto que reconoce el modelo, según GET /api/compuestos. */
@@ -34,6 +39,13 @@ export class PrediccionService {
     const formulario = new FormData();
     formulario.append('imagen', imagen);
     return this.http.post<Prediccion>('/api/predict', formulario);
+  }
+
+  /** Una imagen de public/ejemplos como si la hubiera subido el usuario. */
+  ejemplo(archivo: string): Observable<File> {
+    return this.http
+      .get(`ejemplos/${archivo}`, { responseType: 'blob' })
+      .pipe(map((datos) => new File([datos], archivo, { type: 'image/png' })));
   }
 
   compuestos(): Observable<Compuesto[]> {
