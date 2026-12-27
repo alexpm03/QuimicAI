@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+import { CuentaService } from './cuenta/cuenta.service';
 
 /** Marco común de todas las páginas: cabecera con la navegación y, debajo, la página activa. */
 @Component({
@@ -8,4 +10,15 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  protected readonly cuenta = inject(CuentaService);
+  private readonly router = inject(Router);
+
+  constructor() {
+    this.cuenta.comprobar();
+  }
+
+  protected salir(): void {
+    this.cuenta.salir().subscribe(() => this.router.navigateByUrl('/entrar'));
+  }
+}

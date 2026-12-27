@@ -11,6 +11,19 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    # En desarrollo se usa H2; aquí, la misma base de datos que en la versión publicada
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: quimicai
+          POSTGRES_PASSWORD: pruebas
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/quimicai
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: pruebas
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

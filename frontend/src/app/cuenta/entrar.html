@@ -1,0 +1,37 @@
+<section class="cuenta">
+  <h1>{{ nueva() ? 'Crea tu cuenta' : 'Entra en tu cuenta' }}</h1>
+  <p class="cuenta__motivo">
+    Sirve para guardar tu progreso y repasar lo que más te cuesta. Puedes practicar sin ella.
+  </p>
+
+  <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+    @if (nueva()) {
+      <label
+        >Nombre <input formControlName="nombre" autocomplete="given-name" maxlength="60"
+      /></label>
+    }
+    <label>Email <input type="email" formControlName="email" autocomplete="email" /></label>
+    <label>
+      Contraseña
+      <input
+        type="password"
+        formControlName="clave"
+        maxlength="72"
+        [attr.autocomplete]="nueva() ? 'new-password' : 'current-password'"
+      />
+      @if (nueva()) {
+        <span class="cuenta__ayuda">8 caracteres como mínimo.</span>
+      }
+    </label>
+    @if (error()) {
+      <p class="cuenta__error" role="alert">{{ error() }}</p>
+    }
+    <button type="submit" class="boton" [disabled]="enviando()">
+      {{ nueva() ? 'Crear cuenta' : 'Entrar' }}
+    </button>
+  </form>
+
+  <button type="button" class="enlace" (click)="cambiarModo()">
+    {{ nueva() ? 'Ya tengo cuenta' : 'No tengo cuenta: crear una' }}
+  </button>
+</section>

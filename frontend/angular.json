@@ -27,6 +27,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*.{js,css,gif,png}",
+                "input": "node_modules/jsme-editor",
+                "output": "jsme"
               }
             ],
             "styles": [

@@ -1,0 +1,84 @@
+<div class="opciones">
+  <label>
+    Tema
+    <select (change)="elegirTema($event)" [disabled]="ocupado()">
+      <option value="">Todos</option>
+      @for (t of temas(); track t) {
+        <option [value]="t">{{ t }}</option>
+      }
+    </select>
+  </label>
+  @if (cuenta.nombre(); as nombre) {
+    <p>Tu progreso se guarda, {{ nombre }}.</p>
+  } @else {
+    <p>Practicas sin cuenta. <a routerLink="/entrar">Entra</a> para guardar tu progreso.</p>
+  }
+</div>
+
+<section class="pregunta" aria-live="polite">
+  <p class="pregunta__instruccion">Dibuja esta molécula</p>
+  <h1>{{ pregunta()?.nombre ?? '…' }}</h1>
+  @if (pregunta(); as p) {
+    <p class="pregunta__datos">{{ p.tema }} · {{ nivel() }}</p>
+  }
+</section>
+
+<div class="editor">
+  <div id="editor-molecula"></div>
+  @if (!editorListo()) {
+    <p class="editor__carga">Cargando el editor…</p>
+  }
+</div>
+<p class="ayuda">
+  Elige un enlace arriba y pulsa en el lienzo. Para cambiar un átomo, elige O, N o un halógeno a la
+  izquierda y pulsa sobre él. Los hidrógenos se añaden solos.
+</p>
+
+<div class="resultado" role="status">
+  @if (correccion(); as c) {
+    <p
+      class="resultado__texto"
+      [class.resultado__texto--bien]="c.correcta"
+      [class.resultado__texto--mal]="!c.correcta"
+    >
+      {{ c.mensaje }}
+    </p>
+  }
+  @if (solucion(); as imagen) {
+    <figure class="resultado__solucion">
+      <figcaption>Así es: {{ pregunta()?.nombre }}</figcaption>
+      <img [src]="imagen" [alt]="'Fórmula estructural de ' + pregunta()?.nombre" />
+    </figure>
+  }
+  @if (error()) {
+    <p class="resultado__texto resultado__texto--mal">{{ error() }}</p>
+  }
+</div>
+
+<div class="acciones">
+  @if (terminada()) {
+    <button type="button" class="boton" [disabled]="ocupado()" (click)="siguiente()">
+      Siguiente molécula
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="boton"
+      [disabled]="ocupado() || !editorListo() || !pregunta()"
+      (click)="comprobar()"
+    >
+      Comprobar
+    </button>
+    <button
+      type="button"
+      class="enlace"
+      [disabled]="ocupado() || !pregunta()"
+      (click)="verSolucion()"
+    >
+      Ver la solución
+    </button>
+    <button type="button" class="enlace" [disabled]="ocupado()" (click)="siguiente()">
+      Saltar
+    </button>
+  }
+</div>

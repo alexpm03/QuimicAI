@@ -1,27 +1,61 @@
-# QuimicAI: reconocer fórmulas estructurales con una red neuronal en Java
-
-Portal web para estudiantes de química: subes el dibujo 2D de una molécula (como los de Wikipedia o PubChem)
-y una red neuronal te dice qué compuesto es, con su fórmula molecular y su nombre IUPAC.
+# QuimicAI: practica formulación orgánica
 
 [![Pruebas](https://github.com/alexpm03/QuimicAI/actions/workflows/ci.yml/badge.svg)](https://github.com/alexpm03/QuimicAI/actions/workflows/ci.yml)
 
-![El portal identifica la cafeína y explica qué letras ha leído](docs/portal.png)
+Web para estudiantes de química: te da el nombre de una molécula, la dibujas y te dice si está bien. Si fallas, te
+explica en qué: *«es un isómero: has dibujado un éter y el nombre pide un alcohol»*. También reconoce fórmulas en
+imágenes con una red neuronal entrenada en Java.
 
-**83 % de acierto con imágenes reales** (73 de 88), partiendo de un 61 % con la red sola. La mejora no vino de una
-red más grande, sino de clasificar los fallos y añadir un módulo que lee las letras del dibujo.
-[Resultados y lo aprendido](#resultados-y-lo-aprendido-por-el-camino).
+![Practicar: el corrector avisa de que el dibujo es un éter y no un alcohol](docs/practicar.png)
 
-**Tecnologías:** Java 21, Spring Boot 4, DJL (PyTorch), CDK, Angular 22, Docker y GitHub Actions.
+- **Corrige moléculas, no textos.** Da igual por qué átomo empieces o cómo la gires: se comparan las estructuras.
+- **79 ejercicios en 12 temas**, cada uno verificado en las pruebas con un programa independiente
+  ([OPSIN](https://opsin.ch.cam.ac.uk)).
+- **Repaso espaciado**: con una cuenta, lo que fallas vuelve pronto y lo que aciertas se va espaciando.
+- **Reconocimiento de imágenes**: 83 % de acierto con 88 imágenes reales
+  ([cómo se llegó ahí](#resultados-y-lo-aprendido-por-el-camino)).
 
-**Pruébalo en tu equipo** (solo hace falta Docker; el modelo entrenado se descarga al construir la imagen):
+**Tecnologías:** Java 21, Spring Boot 4 (Security, Data JPA), PostgreSQL, Flyway, CDK, DJL (PyTorch), Angular 22,
+Docker y GitHub Actions.
+
+## Pruébalo
+
+Solo hace falta Docker; el modelo entrenado se descarga al construir la imagen.
 
 ```bash
-docker build -t quimicai https://github.com/alexpm03/QuimicAI.git
-docker run -p 8080:8080 quimicai      # http://localhost:8080
+git clone https://github.com/alexpm03/QuimicAI.git && cd QuimicAI
+docker compose up --build      # http://localhost:8080
 ```
 
-Proyecto personal de aprendizaje. Todo el aprendizaje automático está hecho en **Java** con
-[DJL](https://djl.ai) (Deep Java Library) sobre PyTorch; el portal, en **Angular**.
+## La práctica por dentro
+
+**El corrector** (`Corrector`) convierte cada molécula en su SMILES canónico, que es el mismo para todos los dibujos
+posibles. Si no coinciden, busca el fallo de lo más básico a lo más fino, sin dar la solución: átomos con enlaces
+imposibles, átomos que faltan o sobran, enlaces dobles o anillos, grupo funcional equivocado y posición.
+No tiene en cuenta la estereoquímica (cis/trans, R/S).
+
+**El repaso** (`Repaso`) usa las cajas de Leitner: cada acierto a tiempo sube el ejercicio una caja (1, 3, 7 y 21 días)
+y cada fallo lo devuelve a la primera. Corregir un fallo al momento no cuenta, porque aún no demuestra memoria.
+
+**Las cuentas** usan sesión con cookie HttpOnly, contraseñas con bcrypt y protección CSRF. Sin cuenta se puede practicar
+igual, pero no se guarda nada. Falta limitar los intentos de inicio de sesión antes de abrirlo al público.
+
+| Método | Ruta | |
+|---|---|---|
+| GET | `/api/practica/siguiente?tema=` | El ejercicio que toca |
+| POST | `/api/practica/{clave}/respuesta` | Corrige un dibujo (SMILES) |
+| POST | `/api/practica/{clave}/solucion` | Dibujo de la solución; cuenta como fallo |
+| GET | `/api/practica/progreso` | Progreso por tema (con cuenta) |
+| POST | `/api/cuenta/registro`, `/entrar`, `/salir` | Cuenta y sesión |
+| POST | `/api/predict` | Identifica la molécula de una imagen |
+
+## El reconocimiento de imágenes
+
+Subes el dibujo 2D de una molécula (como los de Wikipedia o PubChem) y una red neuronal te dice qué compuesto es, con su
+fórmula molecular y su nombre IUPAC. Todo el aprendizaje automático está hecho en **Java** con
+[DJL](https://djl.ai) (Deep Java Library) sobre PyTorch.
+
+![El portal identifica la cafeína y explica qué letras ha leído](docs/portal.png)
 
 - **30 compuestos**: disolventes, fármacos, neurotransmisores y biomoléculas (lista en [`datos/compuestos.csv`](datos/compuestos.csv)).
 - **Dos redes** para comparar:
@@ -101,8 +135,10 @@ backend/     Spring Boot 4 + Java 21 + DJL 0.33 (PyTorch, CPU) + CDK 2.10
   analisis/        AnalizadorFallos, Historial
   prediccion/      ClasificadorService, LectorService, CatalogoCompuestos, PrediccionController
   laboratorio/     InspectorRed, LaboratorioController
+  practica/        Corrector, CatalogoEjercicios, PracticaService, Repaso, PracticaController, Dibujante
+  cuenta/          SeguridadConfig, CuentaService, CuentaController
   portal/          PortalController (sirve el portal en la versión con Docker)
-frontend/    Angular 22: páginas "Identificar" y "Laboratorio"
+frontend/    Angular 22: páginas "Practicar", "Progreso", "Entrar", "Identificar" y "Laboratorio"
 datos/       compuestos.csv (lista editable, con nombres IUPAC en español)
 historial/   examenes.csv: un examen por fila, con aciertos por procedencia y por tipo de fallo
 pruebas/     examen con imágenes reales (se descarga; no está en el repositorio)
@@ -173,7 +209,8 @@ cd backend && mvn test               # en Windows: mvnw.cmd test
 cd frontend && npm test -- --watch=false
 ```
 
-Las del backend cubren la API, la lectura segura de imágenes y la corrección con letras. Si están las carpetas
+Las del backend cubren el corrector, el repaso, las cuentas (contra una base de datos real: H2 en tu equipo y PostgreSQL
+en GitHub Actions), la API de imágenes, la lectura segura de imágenes y la corrección con letras. Si están las carpetas
 `modelo/` y `modelo_lector/`, también arrancan la aplicación entera y le pasan los dibujos de ejemplo, incluidas
 varias peticiones a la vez. Comprueban que todo encaja; el acierto de la red lo mide `EvaluarPruebas`.
 
@@ -214,6 +251,7 @@ Algunas lecciones que dejó el proceso:
 
 ## Datos y licencias de terceros
 
+- Editor de moléculas: [JSME](https://jsme-editor.github.io), de Peter Ertl y Bruno Bienfait, con licencia BSD.
 - Estructuras, fórmulas y nombres IUPAC: [PubChem](https://pubchem.ncbi.nlm.nih.gov) (NIH), de dominio público.
 - Imágenes del examen de Wikipedia/Wikimedia Commons: en su mayoría CC BY-SA. No se incluyen en el repositorio;
   `AmpliarExamen` las descarga en local.

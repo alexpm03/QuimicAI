@@ -16,6 +16,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -26,6 +27,7 @@ import com.iaimagenes.backend.prediccion.Prediccion.Probabilidad;
 
 /** La API sin cargar la red: el clasificador y el lector son simulados. */
 @WebMvcTest(PrediccionController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class PrediccionControllerTest {
 
     @Autowired

@@ -7,9 +7,10 @@
 // ---------- Cabecera ----------
 .cabecera {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--reticula-oscura);
 }
@@ -36,9 +37,17 @@
 // La página activa se marca con un subrayado cobalto, como un enlace "encendido"
 .navegacion {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 4px 20px;
 
-  a {
+  button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  a,
+  button {
     padding: 4px 0;
     color: var(--grafito-suave);
     font-size: 0.9375rem;

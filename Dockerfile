@@ -1,6 +1,7 @@
 # QuimicAI en una sola imagen: Spring Boot sirve la API y el portal de Angular en el mismo puerto.
 #   docker build -t quimicai .
 #   docker run -p 8080:8080 quimicai      -> http://localhost:8080
+# Así las cuentas se guardan dentro del contenedor; con docker compose up, en PostgreSQL (docker-compose.yml).
 
 # 1. Portal
 FROM node:24-slim AS portal
@@ -27,10 +28,10 @@ RUN curl -fsSL -o /tmp/modelos.zip "$MODELOS_URL" && jar xf /tmp/modelos.zip
 
 # 4. Lo que se ejecuta
 FROM eclipse-temurin:21-jre
-RUN useradd --create-home quimicai
+RUN useradd --create-home quimicai && install -d -o quimicai /home/quimicai/datos_locales
 WORKDIR /home/quimicai/backend
 COPY --from=modelo --chown=quimicai /modelos/ ../
-COPY --chown=quimicai datos/compuestos_pubchem.csv ../datos/
+COPY --chown=quimicai datos/compuestos_pubchem.csv datos/ejercicios.csv ../datos/
 COPY --from=backend --chown=quimicai /app/target/backend-*.jar app.jar
 USER quimicai
 ENV PORT=8080

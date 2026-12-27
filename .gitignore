@@ -34,3 +34,6 @@
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Base de datos local de desarrollo
+/datos_locales/

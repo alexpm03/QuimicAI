@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class PortalController {
 
-    @GetMapping("/laboratorio")
+    @GetMapping({"/progreso", "/entrar", "/identificar", "/laboratorio"})
     public String portal() {
         return "forward:/index.html";
     }

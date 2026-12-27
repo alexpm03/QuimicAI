@@ -118,22 +118,6 @@
 }
 
 // ---------- Botones ----------
-.boton {
-  padding: 10px 18px;
-  color: #fff;
-  font-weight: 600;
-  background: var(--cobalto);
-  border: 2px solid var(--cobalto);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.15s;
-
-  &:hover {
-    background: #1b37a3;
-    border-color: #1b37a3;
-  }
-}
-
 .boton--secundario {
   color: var(--cobalto);
   background: transparent;

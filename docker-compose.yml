@@ -1,0 +1,28 @@
+# QuimicAI con PostgreSQL:  docker compose up --build  -> http://localhost:8080
+services:
+  web:
+    build: .
+    ports: ['8080:8080']
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/quimicai
+      SPRING_DATASOURCE_USERNAME: quimicai
+      SPRING_DATASOURCE_PASSWORD: ${CLAVE_BD:-solo-para-desarrollo}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Sin puerto publicado: solo la web puede conectarse
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: quimicai
+      POSTGRES_USER: quimicai
+      POSTGRES_PASSWORD: ${CLAVE_BD:-solo-para-desarrollo}
+    volumes: ['datos-bd:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U quimicai']
+      interval: 3s
+      retries: 20
+
+volumes:
+  datos-bd:

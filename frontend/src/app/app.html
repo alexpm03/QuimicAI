@@ -7,8 +7,15 @@
       Moléculas
     </a>
     <nav class="navegacion" aria-label="Secciones">
-      <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Identificar</a>
+      <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Practicar</a>
+      <a routerLink="/progreso" routerLinkActive="activo">Progreso</a>
+      <a routerLink="/identificar" routerLinkActive="activo">Identificar</a>
       <a routerLink="/laboratorio" routerLinkActive="activo">Laboratorio</a>
+      @if (cuenta.nombre()) {
+        <button type="button" (click)="salir()">Salir</button>
+      } @else {
+        <a routerLink="/entrar" routerLinkActive="activo">Entrar</a>
+      }
     </nav>
   </header>
 

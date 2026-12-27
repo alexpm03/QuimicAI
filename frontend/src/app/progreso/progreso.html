@@ -1,0 +1,44 @@
+<h1>Tu progreso</h1>
+
+@if (sinCuenta()) {
+  <p class="nota">
+    <a routerLink="/entrar">Entra o crea una cuenta</a> para guardar lo que practicas y ver aquí
+    cómo vas.
+  </p>
+} @else if (error()) {
+  <p class="nota">{{ error() }}</p>
+} @else if (progreso(); as p) {
+  <dl class="resumen">
+    <div>
+      <dt>Moléculas dominadas</dt>
+      <dd>{{ dominados() }} de {{ total() }}</dd>
+    </div>
+    <div>
+      <dt>Respuestas correctas</dt>
+      <dd>{{ acierto() }}</dd>
+    </div>
+    <div>
+      <dt>Para repasar ahora</dt>
+      <dd>{{ pendientes() }}</dd>
+    </div>
+  </dl>
+
+  <ul class="temas">
+    @for (t of p.temas; track t.tema) {
+      <li>
+        <div class="temas__cabecera">
+          <h2>{{ t.tema }}</h2>
+          <span>{{ t.dominados }} dominadas y {{ t.practicados }} vistas de {{ t.total }}</span>
+        </div>
+        <div class="barra" aria-hidden="true">
+          <span class="barra__vistas" [style.width.%]="(t.practicados / t.total) * 100"></span>
+          <span class="barra__dominadas" [style.width.%]="(t.dominados / t.total) * 100"></span>
+        </div>
+      </li>
+    }
+  </ul>
+  <p class="nota">
+    Una molécula está dominada cuando la aciertas en tres repasos separados por varios días. Si la
+    fallas, vuelve a salir pronto.
+  </p>
+}
