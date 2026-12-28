@@ -119,7 +119,7 @@ public class Corrector {
     }
 
     /** El SMILES canónico de una molécula: igual para todas las formas de dibujarla. */
-    String canonico(String smiles) throws CDKException {
+    public String canonico(String smiles) throws CDKException {
         return canonico(leer(smiles));
     }
 

@@ -32,6 +32,7 @@ RUN useradd --create-home quimicai && install -d -o quimicai /home/quimicai/dato
 WORKDIR /home/quimicai/backend
 COPY --from=modelo --chown=quimicai /modelos/ ../
 COPY --chown=quimicai datos/compuestos_pubchem.csv datos/ejercicios.csv ../datos/
+COPY --chown=quimicai modelo_lectora/ ../modelo_lectora/
 COPY --from=backend --chown=quimicai /app/target/backend-*.jar app.jar
 USER quimicai
 ENV PORT=8080

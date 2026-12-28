@@ -11,6 +11,8 @@
 # Modelos entrenados: pesos de 2 a 45 MB. Se comparten mejor como "release" de GitHub
 /modelo/
 /modelo_*/
+# ...salvo la red que lee fórmulas a mano: 7 MB, y el servidor no arranca sin ella
+!/modelo_lectora/
 # Entrenamientos repetidos para medir cuánto es azar (Entrenar salida=../repes/...)
 /repes/
 
@@ -23,6 +25,8 @@
 !/pruebas/examen/descartadas.txt
 
 # Salidas temporales
+__pycache__/
+/reconocedor/*.pt
 *.log
 
 # Herramientas locales del editor y de los asistentes

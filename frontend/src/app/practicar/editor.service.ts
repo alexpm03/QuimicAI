@@ -4,6 +4,7 @@ import { Injectable } from '@angular/core';
 export interface EditorMoleculas {
   smiles(): string;
   reset(): void;
+  readMolFile(mol: string): void;
   setSize(ancho: string, alto: string): void;
 }
 

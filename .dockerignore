@@ -4,6 +4,7 @@
 **/dist
 **/.angular
 modelo*
+!modelo_lectora
 dataset*
 repes
 pruebas

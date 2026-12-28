@@ -2,30 +2,84 @@
 
 [![Pruebas](https://github.com/alexpm03/QuimicAI/actions/workflows/ci.yml/badge.svg)](https://github.com/alexpm03/QuimicAI/actions/workflows/ci.yml)
 
-Web para estudiantes de química: te da el nombre de una molécula, la dibujas y te dice si está bien. Si fallas, te
-explica en qué: *«es un isómero: has dibujado un éter y el nombre pide un alcohol»*. También reconoce fórmulas en
-imágenes con una red neuronal entrenada en Java.
+Web para estudiantes de química: te da el nombre de una molécula, la haces **en papel, subes la foto** y una red
+neuronal la lee y te la corrige. Si fallas, te explica en qué: *«es un isómero: has dibujado un éter y el nombre pide un
+alcohol»*. También se puede dibujar en la propia web.
 
-![Practicar: el corrector avisa de que el dibujo es un éter y no un alcohol](docs/practicar.png)
+![Una fórmula hecha a mano, lo que la red ha leído en ella y la corrección](docs/foto.png)
+
+- **Lee átomos y enlaces, no elige de una lista**, así que también entiende las respuestas equivocadas.
+  Con 512 dibujos hechos a mano que no vio al entrenar: 94 % de moléculas exactas si solo hay carbono e hidrógeno y
+  83 % si hay O, N o halógenos ([detalles y límites](#la-red-que-lee-fórmulas-a-mano)).
 
 - **Corrige moléculas, no textos.** Da igual por qué átomo empieces o cómo la gires: se comparan las estructuras.
 - **79 ejercicios en 12 temas**, cada uno verificado en las pruebas con un programa independiente
   ([OPSIN](https://opsin.ch.cam.ac.uk)).
 - **Repaso espaciado**: con una cuenta, lo que fallas vuelve pronto y lo que aciertas se va espaciando.
-- **Reconocimiento de imágenes**: 83 % de acierto con 88 imágenes reales
-  ([cómo se llegó ahí](#resultados-y-lo-aprendido-por-el-camino)).
+- **La primera versión**, que reconoce 30 compuestos en imágenes, sigue en la página «Identificar»
+  ([cómo se hizo](#el-reconocimiento-de-30-compuestos)).
 
 **Tecnologías:** Java 21, Spring Boot 4 (Security, Data JPA), PostgreSQL, Flyway, CDK, DJL (PyTorch), Angular 22,
-Docker y GitHub Actions.
+Python (solo para entrenar), Docker y GitHub Actions.
 
 ## Pruébalo
 
-Solo hace falta Docker; el modelo entrenado se descarga al construir la imagen.
+Solo hace falta Docker.
 
 ```bash
 git clone https://github.com/alexpm03/QuimicAI.git && cd QuimicAI
 docker compose up --build      # http://localhost:8080
 ```
+
+## La red que lee fórmulas a mano
+
+La primera versión elegía entre 30 compuestos. Para corregir ejercicios eso no sirve: si dibujas mal la molécula, te diría
+la más parecida de su lista en vez de ver tu fallo. Esta red (1,75 millones de pesos, 7 MB) marca en la foto **dónde hay
+átomos, dónde hay enlaces y a qué átomos une cada uno**; con eso se reconstruye la molécula, sea cual sea.
+
+1. **Limpiar** (`Foto`): se divide cada píxel por la media de los de alrededor, que quita sombras y cuadrículas suaves.
+2. **Leer** (`Rejilla`, `Boceto`): la red mira la foto entera, localiza la molécula y la vuelve a mirar de cerca cinco
+   veces, con distinto tamaño y giro. Gana la molécula en la que coinciden más miradas (`LectorMoleculas`).
+3. **Enseñar**: lo leído se pinta sobre la foto y se abre en el editor. Si la red se equivoca, lo arreglas antes de
+   comprobar: un fallo de lectura no cuenta como fallo tuyo.
+
+**Con qué aprendió.** Con unos 400.000 dibujos inventados sobre la marcha (`reconocedor/dibujar.py`): moléculas al azar, en
+esqueleto (zigzag) o semidesarrolladas (CH₃–CH₂–OH), con pulso tembloroso, 86 fuentes de letra manuscrita, sombras, cuadrículas y
+lo que se transparenta de la otra cara. Después, mezclados con 551 dibujos reales. De esos solo se sabía qué molécula eran,
+no dónde estaba cada átomo: la propia red los localizó, y se usaron solo aquellos en los que leía la molécula correcta.
+
+**Examen**, con el código del servidor. Solo cuenta si la molécula leída es exactamente la dibujada:
+
+| Dibujos de otras personas | Aciertos |
+|---|---|
+| [ChemPix](https://github.com/mtzgroup/ChemPixCH), hidrocarburos fotografiados en papel | 189 de 200 (94 %) |
+| [DECIMER](https://zenodo.org/records/6456306), con O, N y halógenos, hasta 14 átomos y sin cuñas | 260 de 312 (83 %) |
+| Las que la web no marca como dudosas, de las dos colecciones | 364 de 373 (98 %) |
+
+El examen no se usó para entrenar ni para decidir nada: para eso había otros 289 dibujos. La red de 30 compuestos no podía
+acertar ninguna, porque ninguna está en su lista.
+
+**Límites que conviene saber:**
+- Los dos conjuntos son de fórmulas en esqueleto. Las **semidesarrolladas solo se han medido con dibujos inventados**
+  (148 de 174); falta probarlas con fotos de estudiantes.
+- En cada colección es probable que haya personas con dibujos tanto en el entrenamiento como en el examen (nunca la misma
+  molécula), así que con una letra nueva puede acertar menos.
+- Lee una fórmula por foto. No lee cargas ni otros elementos, y si un enlace está dibujado como cuña puede saltárselo
+  sin avisar.
+
+Para repetirlo, hacen falta [Google Fonts](https://github.com/google/fonts) y las dos colecciones de arriba:
+
+```bash
+cd reconocedor && pip install -r requirements.txt
+python entrenar.py  --fuentes fonts/ofl --fondos chempix/backgrounds --salida pesos.pt --lote 16 --imagenes 400000
+python localizar.py --pesos pesos.pt --chempix chempix --decimer decimer --salida reales.pt
+python entrenar.py  --fuentes fonts/ofl --fondos chempix/backgrounds --inicio pesos.pt --reales reales.pt --salida final.pt
+python medir.py     --pesos final.pt --chempix chempix --decimer decimer --parte examen
+python exportar.py  final.pt ../modelo_lectora/lectora.pt      # con PyTorch 2.5.1, la versión que usa el servidor
+```
+
+La que está publicada se entrenó en una sola pasada de unas tres horas en 4 núcleos, sin tarjeta gráfica, parándola tres
+veces: una para mejorar los dibujos inventados y dos para añadir dibujos reales.
 
 ## La práctica por dentro
 
@@ -43,16 +97,17 @@ igual, pero no se guarda nada. Falta limitar los intentos de inicio de sesión a
 | Método | Ruta | |
 |---|---|---|
 | GET | `/api/practica/siguiente?tema=` | El ejercicio que toca |
+| POST | `/api/lectura` | Lee la molécula de una foto |
 | POST | `/api/practica/{clave}/respuesta` | Corrige un dibujo (SMILES) |
 | POST | `/api/practica/{clave}/solucion` | Dibujo de la solución; cuenta como fallo |
 | GET | `/api/practica/progreso` | Progreso por tema (con cuenta) |
 | POST | `/api/cuenta/registro`, `/entrar`, `/salir` | Cuenta y sesión |
-| POST | `/api/predict` | Identifica la molécula de una imagen |
+| POST | `/api/predict` | Identifica uno de los 30 compuestos |
 
-## El reconocimiento de imágenes
+## El reconocimiento de 30 compuestos
 
 Subes el dibujo 2D de una molécula (como los de Wikipedia o PubChem) y una red neuronal te dice qué compuesto es, con su
-fórmula molecular y su nombre IUPAC. Todo el aprendizaje automático está hecho en **Java** con
+fórmula molecular y su nombre IUPAC. Todo el aprendizaje automático de esta parte está hecho en **Java** con
 [DJL](https://djl.ai) (Deep Java Library) sobre PyTorch.
 
 ![El portal identifica la cafeína y explica qué letras ha leído](docs/portal.png)
@@ -135,10 +190,13 @@ backend/     Spring Boot 4 + Java 21 + DJL 0.33 (PyTorch, CPU) + CDK 2.10
   analisis/        AnalizadorFallos, Historial
   prediccion/      ClasificadorService, LectorService, CatalogoCompuestos, PrediccionController
   laboratorio/     InspectorRed, LaboratorioController
+  lectura/         LectorMoleculas, Foto, Rejilla, Boceto, LecturaController
   practica/        Corrector, CatalogoEjercicios, PracticaService, Repaso, PracticaController, Dibujante
   cuenta/          SeguridadConfig, CuentaService, CuentaController
   portal/          PortalController (sirve el portal en la versión con Docker)
 frontend/    Angular 22: páginas "Practicar", "Progreso", "Entrar", "Identificar" y "Laboratorio"
+reconocedor/ Python: dibujos inventados, red, entrenamiento y examen de la lectura a mano
+modelo_lectora/  la red que lee fórmulas a mano, lista para el servidor
 datos/       compuestos.csv (lista editable, con nombres IUPAC en español)
 historial/   examenes.csv: un examen por fila, con aciertos por procedencia y por tipo de fallo
 pruebas/     examen con imágenes reales (se descarga; no está en el repositorio)
@@ -210,7 +268,7 @@ cd frontend && npm test -- --watch=false
 ```
 
 Las del backend cubren el corrector, el repaso, las cuentas (contra una base de datos real: H2 en tu equipo y PostgreSQL
-en GitHub Actions), la API de imágenes, la lectura segura de imágenes y la corrección con letras. Si están las carpetas
+en GitHub Actions), la lectura de fórmulas a mano con la red de verdad, la API de imágenes, la lectura segura de imágenes y la corrección con letras. Si están las carpetas
 `modelo/` y `modelo_lector/`, también arrancan la aplicación entera y le pasan los dibujos de ejemplo, incluidas
 varias peticiones a la vez. Comprueban que todo encaja; el acierto de la red lo mide `EvaluarPruebas`.
 
@@ -251,6 +309,10 @@ Algunas lecciones que dejó el proceso:
 
 ## Datos y licencias de terceros
 
+- Fórmulas a mano: ChemPixCH (Weir y otros, 2021; Apache 2.0) y
+  [DECIMER Hand-drawn molecule images](https://doi.org/10.1186/s13321-022-00620-9) (Brinkhaus y otros, 2022; CC BY 4.0).
+  En el repositorio solo hay dos dibujos, para las pruebas, y uno en la captura de arriba.
+- Letras manuscritas: Google Fonts (licencia OFL). No se incluyen; la red aprendió con ellas.
 - Editor de moléculas: [JSME](https://jsme-editor.github.io), de Peter Ertl y Bruno Bienfait, con licencia BSD.
 - Estructuras, fórmulas y nombres IUPAC: [PubChem](https://pubchem.ncbi.nlm.nih.gov) (NIH), de dominio público.
 - Imágenes del examen de Wikipedia/Wikimedia Commons: en su mayoría CC BY-SA. No se incluyen en el repositorio;

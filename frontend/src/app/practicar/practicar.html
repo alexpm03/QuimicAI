@@ -23,6 +23,67 @@
   }
 </section>
 
+<div class="foto">
+  <label
+    class="boton foto__boton"
+    [class.foto__boton--ocupado]="ocupado() || !editorListo() || terminada()"
+  >
+    {{ foto() ? 'Subir otra foto' : 'Subir foto del papel' }}
+    <input
+      type="file"
+      accept="image/*"
+      [disabled]="ocupado() || !editorListo() || terminada()"
+      (change)="elegirFoto($event)"
+    />
+  </label>
+  <p class="foto__consejo">Hazla en papel y súbela, o dibújala aquí abajo.</p>
+</div>
+
+@if (foto(); as f) {
+  <figure class="lectura" [attr.aria-busy]="leyendo()">
+    <svg
+      [attr.viewBox]="'0 0 ' + f.ancho + ' ' + f.alto"
+      role="img"
+      aria-label="Tu foto con lo leído"
+    >
+      <image [attr.href]="f.url" [attr.width]="f.ancho" [attr.height]="f.alto" />
+      @if (lectura(); as l) {
+        @for (e of l.enlaces; track $index) {
+          <line
+            class="lectura__enlace"
+            [attr.x1]="l.atomos[e.a].x * f.ancho"
+            [attr.y1]="l.atomos[e.a].y * f.alto"
+            [attr.x2]="l.atomos[e.b].x * f.ancho"
+            [attr.y2]="l.atomos[e.b].y * f.alto"
+          />
+        }
+        @for (a of l.atomos; track $index) {
+          <circle
+            class="lectura__atomo"
+            [class.lectura__atomo--otro]="a.simbolo !== 'C'"
+            [attr.cx]="a.x * f.ancho"
+            [attr.cy]="a.y * f.alto"
+            [attr.r]="radio(f)"
+          />
+        }
+      }
+    </svg>
+    <figcaption role="status">
+      @if (lectura(); as l) {
+        @if (l.segura) {
+          <strong>Esto es lo que he leído.</strong> Si algo no coincide con tu hoja, cámbialo en el
+          editor antes de comprobar.
+        } @else {
+          <strong>Esta lectura puede tener errores.</strong> Compárala con tu hoja y corrige lo que
+          haga falta en el editor antes de comprobar.
+        }
+      } @else {
+        Leyendo tu fórmula…
+      }
+    </figcaption>
+  </figure>
+}
+
 <div class="editor">
   <div id="editor-molecula"></div>
   @if (!editorListo()) {
